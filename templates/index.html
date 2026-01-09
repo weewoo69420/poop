@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>CID Panel</title>
+  <style>
+    body { font-family: system-ui, Arial; max-width: 920px; margin: 40px auto; padding: 0 16px; }
+    .row { display: flex; gap: 18px; flex-wrap: wrap; }
+    .card { border: 1px solid #ddd; padding: 18px; border-radius: 12px; flex: 1; min-width: 320px; }
+    select, button { width: 100%; padding: 10px; margin-top: 10px; }
+    button { cursor: pointer; }
+    .ok { background: #0b0; color: #fff; border: none; }
+    .small { color: #666; font-size: 0.9em; }
+    table { width:100%; border-collapse: collapse; margin-top: 10px; }
+    td, th { border-bottom: 1px solid #eee; padding: 8px; text-align: left; }
+    .flash { background: #f6f6ff; border: 1px solid #ddd; padding: 10px; border-radius: 10px; margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+
+  <div class="row" style="justify-content: space-between; align-items: center;">
+    <h2>CID Panel</h2>
+    <div><a href="/cid/logout">Logout</a></div>
+  </div>
+
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      <div class="flash">{{ messages[0] }}</div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="row">
+    <div class="card">
+      <h3>Apply Caller ID</h3>
+      <div class="small">Pick a route and a CallerID, then apply (this runs <b>fwconsole reload</b>).</div>
+
+      <form method="get" action="/cid/">
+        <label>Route</label>
+        <select name="route_id" onchange="this.form.submit()">
+          {% for r in routes %}
+            <option value="{{ r.route_id }}" {% if r.route_id == route.route_id %}selected{% endif %}>
+              {{ r.route_id }} — {{ r.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </form>
+
+      <div style="margin-top:10px;">
+        <div class="small">Current outcid:</div>
+        <div style="font-size: 1.2em;"><b>{{ route.outcid or "(empty)" }}</b></div>
+      </div>
+
+      <form method="post" action="/cid/apply">
+        <input type="hidden" name="route_id" value="{{ route.route_id }}" />
+        <label>CallerID</label>
+        <select name="callerid" required>
+          {% for c in pool %}
+            <option value="{{ c.callerid }}">{{ c.label }} — {{ c.callerid }}</option>
+          {% endfor %}
+        </select>
+        <button class="ok" type="submit">Apply + Reload</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Recent changes</h3>
+      <table>
+        <thead><tr><th>Time</th><th>Route</th><th>Old</th><th>New</th><th>IP</th></tr></thead>
+        <tbody>
+          {% for a in audit %}
+            <tr>
+              <td>{{ a.changed_at }}</td>
+              <td>{{ a.route_id }}</td>
+              <td>{{ a.old_outcid }}</td>
+              <td>{{ a.new_outcid }}</td>
+              <td>{{ a.ip }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="small" style="margin-top:10px;">(This is why you’ll never wonder “wait… what did I set it to last night??”) 😭</div>
+    </div>
+  </div>
+
+</body>
+</html>
